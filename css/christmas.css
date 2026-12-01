@@ -1,6 +1,6 @@
 /* Christmas add-on.
    Everything is scoped to html.xmas, which js/christmas.js adds ONLY when the
-   America/Los_Angeles date is Dec 1, 2026 through Jan 1, 2027 inclusive.
+   America/Los_Angeles date is Dec 1-31, 2026 (off from Jan 1, 2027).
    Outside those dates nothing here applies. */
 .xm-banner,.xm-lights,.xm-deco,.xm-foot-snow,.xm-fx,.xm-nav-cap,.xm-snowmen{display:none}
 
@@ -31,15 +31,8 @@ html.xmas .xm-hero-snow{position:absolute;left:0;right:0;bottom:-1px;width:100%;
 html.xmas .footer{position:relative;border-top:1px solid #C9A24A}
 html.xmas .footer a{color:#E8C56B}
 html.xmas .card div{border-top-color:#C9A24A}
-html.xmas .xm-fx{display:block;position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
-html.xmas .xm-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 html.xmas .xm-drift{position:absolute;left:0;right:0;bottom:0;height:36px;pointer-events:none;z-index:1}
 html.xmas .xm-drift-svg{display:block;width:100%;height:100%}
-html.xmas .xm-snowmen{display:block;position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none;z-index:2}
-html.xmas .xm-snowman{position:absolute;bottom:8px;width:64px;height:auto;display:block;transform-origin:50% 94%;animation:xmsway 5.2s ease-in-out infinite alternate}
-html.xmas .xm-snowman.l{left:22px;animation-delay:-1.6s}
-html.xmas .xm-snowman.r{right:22px;animation-delay:-3.4s}
-@keyframes xmsway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
 
 html.xmas .xm-cap{position:absolute;left:0;right:0;bottom:0;height:10px;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='10' viewBox='0 0 200 10'%3E%3Cpath fill='%23F6F3EC' d='M0 10V6C50 1 100 11 200 6V10Z'/%3E%3C/svg%3E");background-repeat:repeat-x;background-position:bottom;background-size:200px 10px;display:block}
 html.xmas .xm-banner .xm-cap{z-index:1}
@@ -56,13 +49,40 @@ html.xmas .xm-foot-snow .xm-cap{top:0;bottom:auto;transform:scaleY(-1)}
   html.xmas .xm-drift{height:24px}
   html.xmas .xm-hero-snow{height:32px}
   html.xmas .xm-lights,html.xmas .xm-lights-svg{height:24px}
-  html.xmas .xm-snowman{width:50px;bottom:5px}
-  html.xmas .xm-snowman.l{left:10px}
-  html.xmas .xm-snowman.r{display:none}
-  html.xmas .xm-banner{gap:.5rem;padding:.38rem .8rem .68rem}
+        html.xmas .xm-banner{gap:.5rem;padding:.38rem .8rem .68rem}
 }
 @media(max-width:480px){html.xmas .xm-from{display:none}}
 @media(prefers-reduced-motion:reduce){
   html.xmas .xm-b{animation:none}
-  html.xmas .xm-snowman{animation:none}
+  }
+
+/* ---- Animation layer (classy, Dec 1 2026 revision) ----
+   SVG snowflakes, fine snow, candy canes, presents and a snowman drifting down.
+   Only transform/opacity animate; nothing receives pointer events. */
+html.xmas .xm-fx{display:block;position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden;contain:strict}
+html.xmas .xm-sprite{position:absolute;width:0;height:0;overflow:hidden}
+html.xmas .xm-fall{position:absolute;top:0;will-change:transform;animation-name:xmfall;animation-timing-function:linear;animation-iteration-count:infinite;transform:translate3d(0,var(--xm-y0,-14vh),0)}
+html.xmas .xm-sway{will-change:transform;animation:xmsway2 6s ease-in-out infinite alternate}
+html.xmas .xm-spin{display:block;overflow:visible;will-change:transform;transform-origin:50% 50%}
+html.xmas .xm-rot{animation:xmrot 28s linear infinite}
+html.xmas .xm-rock{transform-origin:50% 20%;animation:xmrock 6s ease-in-out infinite alternate}
+html.xmas .xm-rock-sm{transform-origin:50% 30%;animation:xmrocksm 7s ease-in-out infinite alternate}
+html.xmas .xm-flake .xm-spin{filter:none}
+html.xmas .xm-cane .xm-spin,html.xmas .xm-gift .xm-spin,html.xmas .xm-snowman-fall .xm-spin{filter:drop-shadow(0 2px 3px rgba(40,28,20,.16))}
+html.xmas .xm-fine{position:absolute;left:0;right:0;top:-320px;height:calc(100% + 320px);will-change:transform;animation:xmfine 34s linear infinite;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='%23fff' stroke='%23A9B7C6' stroke-opacity='.45' stroke-width='.6'%3E%3Ccircle cx='22' cy='30' r='1.6'/%3E%3Ccircle cx='96' cy='72' r='1.1'/%3E%3Ccircle cx='170' cy='18' r='1.4'/%3E%3Ccircle cx='250' cy='96' r='1.2'/%3E%3Ccircle cx='300' cy='40' r='1.7'/%3E%3Ccircle cx='60' cy='150' r='1.3'/%3E%3Ccircle cx='140' cy='196' r='1.6'/%3E%3Ccircle cx='214' cy='160' r='1.1'/%3E%3Ccircle cx='286' cy='228' r='1.4'/%3E%3Ccircle cx='30' cy='262' r='1.2'/%3E%3Ccircle cx='110' cy='300' r='1.5'/%3E%3Ccircle cx='196' cy='270' r='1.2'/%3E%3C/g%3E%3C/svg%3E");background-size:320px 320px;opacity:.75}
+html.xmas .xm-fine-b{top:-240px;height:calc(100% + 240px);animation:xmfineb 22s linear infinite;background-size:240px 240px;background-position:60px 40px;opacity:.5}
+@keyframes xmfall{from{transform:translate3d(0,var(--xm-y0,-14vh),0)}to{transform:translate3d(0,112vh,0)}}
+@keyframes xmsway2{from{transform:translate3d(calc(var(--xm-amp,20px) * -1),0,0)}to{transform:translate3d(var(--xm-amp,20px),0,0)}}
+@keyframes xmrot{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes xmrock{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes xmrocksm{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes xmfine{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,320px,0)}}
+@keyframes xmfineb{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,240px,0)}}
+@media(max-width:600px){html.xmas .xm-fine{opacity:.6}html.xmas .xm-fine-b{opacity:.4}}
+html.xmas.xmas-static .xm-fall{animation:none;transform:translate3d(0,var(--xm-ys,30vh),0)}
+html.xmas.xmas-static .xm-sway,html.xmas.xmas-static .xm-spin,html.xmas.xmas-static .xm-fine{animation:none}
+@media(prefers-reduced-motion:reduce){
+  html.xmas .xm-fall{animation:none;transform:translate3d(0,var(--xm-ys,30vh),0)}
+  html.xmas .xm-sway,html.xmas .xm-spin,html.xmas .xm-fine{animation:none}
 }

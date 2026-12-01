@@ -1,5 +1,5 @@
 /* Christmas add-on: active ONLY when the America/Los_Angeles
-   calendar date is Dec 1, 2026 through Jan 1, 2027 inclusive.
+   calendar date is Dec 1, 2026 through Dec 31, 2026 (off from Jan 1, 2027).
    Outside those dates this script does nothing and the site looks as it otherwise would.
    Preview (testing only): ?preview=christmas  or  ?test_date=YYYY-MM-DD */
 (function(){
@@ -12,13 +12,13 @@
     return pacificYMD(new Date());
   }
   var ymd=previewYMD();
-  if(ymd<'2026-12-01'||ymd>'2027-01-01')return;
+  if(ymd<'2026-12-01'||ymd>='2027-01-01')return; /* off on Jan 1, 2027 (New Year's theme comes later) */
   var root=document.documentElement;root.classList.add('xmas');
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduce)root.classList.add('xmas-static');
   function ornament(){return '<svg class="xm-orn-svg" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 2.2 14 9.8 21.8 12 14 14.2 12 21.8 10 14.2 2.2 12 10 9.8Z" fill="none" stroke="#D4AF6A" stroke-width="1.15" stroke-linejoin="round"/></svg>';}
   function lightsHTML(){
-    var colors=['#e8c56b','#c41e3a','#2e8a4a','#f7f1d0','#e8c56b','#c41e3a'];
+    var colors=['#E2C27A','#F5EEDC','#8C2333','#C9A24A','#F5EEDC','#E2C27A'];
     var n=28,w=1120,h=[],wire='M0 8';
     for(var i=0;i<=n;i++){var x=(i/n)*w,y=8+((i%2)?10:-2);wire+=(i?' Q ':'')+(x-(w/n)/2)+' '+(i%2?20:2)+' '+x+' '+y;}
     for(var i=1;i<n;i++){
@@ -27,108 +27,103 @@
     }
     return '<svg class="xm-lights-svg" viewBox="0 0 '+w+' 36" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="'+wire+'" fill="none" stroke="#2a2416" stroke-width="1.4" stroke-linecap="round"/>'+h.join('')+'</svg>';
   }
-  function startSnow(canvas,stat){
-    if(!canvas)return;
-    var ctx,dpr,W,H,flakes=[],extras=[],running=!stat,last=0,caneImg=[],giftImg=[];
-    function rr(g,x,y,w,h,r){if(g.roundRect){g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}else g.fillRect(x,y,w,h);}
-    function makeCane(flip){
-      var c=document.createElement('canvas');c.width=48;c.height=88;var g=c.getContext('2d');
-      g.translate(16,4);if(flip)g.scale(-1,1);
-      g.lineCap='round';g.lineJoin='round';
-      g.shadowColor='rgba(40,24,16,.16)';g.shadowBlur=3;g.shadowOffsetY=1;
-      g.lineWidth=8;
-      g.strokeStyle='#F4EDE0';
-      g.beginPath();g.moveTo(0,76);g.lineTo(0,24);g.quadraticCurveTo(0,6,16,6);g.quadraticCurveTo(28,6,28,22);g.stroke();
-      g.shadowColor='transparent';
-      g.strokeStyle='#7A1E2B';g.setLineDash([4,5]);g.lineWidth=8;
-      g.beginPath();g.moveTo(0,76);g.lineTo(0,24);g.quadraticCurveTo(0,6,16,6);g.quadraticCurveTo(28,6,28,22);g.stroke();
-      return c;
+  /* ---- Animation layer (classy, Dec 1 2026 revision) ----
+     Pure SVG artwork moved only with CSS transform/opacity (GPU friendly).
+     Detailed six-armed snowflakes + fine snow, a few candy canes and wrapped
+     presents drifting down, and one snowman gliding down the screen. */
+  var NS_ARMS={
+    a:'M0 0V-44M0-13l-9-8M0-13l9-8M0-24l-8-7M0-24l8-7M0-34l-5-5M0-34l5-5M0-44l-3 3M0-44l3 3',
+    b:'M0-10V-44M0-20l-8-6M0-20l8-6M-7-31h14M0-38l-4-4M0-38l4-4',
+    c:'M0 0V-38M0-11l-10-10M0-11l10-10M0-22l-6-8M0-22l6-8M0-30l-3-4M0-30l3-4'
+  };
+  function arms(d,w,col,op){var s='<g fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+op+'">';for(var k=0;k<6;k++)s+='<path d="'+d+'" transform="rotate('+(k*60)+')"/>';return s+'</g>';}
+  function flakeSym(id,d,center){
+    return '<symbol id="'+id+'" viewBox="-50 -50 100 100">'+arms(d,6.4,'#8FA2B6',.5)+(center?center.replace(/@C/g,'#8FA2B6').replace(/@W/g,'6.4').replace(/@O/g,'.5'):'')+arms(d,3.4,'#FFFFFF',1)+(center?center.replace(/@C/g,'#FFFFFF').replace(/@W/g,'3.4').replace(/@O/g,'1'):'')+'</symbol>';
+  }
+  var HEX='<path d="M0-10 8.7-5V5L0 10-8.7 5V-5Z" fill="none" stroke="@C" stroke-width="@W" stroke-linejoin="round" opacity="@O"/>';
+  var TIPS='<g fill="none" stroke="@C" stroke-width="@W" opacity="@O">'+[0,60,120,180,240,300].map(function(a){return '<circle cx="0" cy="-42" r="3.2" transform="rotate('+a+')"/>';}).join('')+'</g>';
+  var SPRITE='<svg class="xm-sprite" width="0" height="0" aria-hidden="true" focusable="false"><defs>'+
+    '<linearGradient id="xmGiftW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C2634"/><stop offset="1" stop-color="#5E1622"/></linearGradient>'+
+    '<linearGradient id="xmGiftI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF7EE"/><stop offset="1" stop-color="#E9E0CF"/></linearGradient>'+
+    '<linearGradient id="xmGiftS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8EC"/><stop offset="1" stop-color="#B9C1CA"/></linearGradient>'+
+    '<linearGradient id="xmGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9CF8A"/><stop offset=".55" stop-color="#C9A24A"/><stop offset="1" stop-color="#A88232"/></linearGradient>'+
+    '<radialGradient id="xmSnowB" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#F1F3F6"/><stop offset="1" stop-color="#D3DBE3"/></radialGradient>'+
+    '</defs>'+
+    flakeSym('xmFa',NS_ARMS.a,'')+flakeSym('xmFb',NS_ARMS.b,HEX)+flakeSym('xmFc',NS_ARMS.c,TIPS)+
+    /* candy cane: slim ivory cane, deep red bands, thin gold bow */
+    '<symbol id="xmCane" viewBox="-2 0 46 92"><defs><clipPath id="xmCaneClip"><path d="M10 88V28C10 12 20 5 27 5S37 11 37 20" fill="none" stroke="#000" stroke-width="7.4" stroke-linecap="round"/></clipPath></defs>'+
+      '<path d="M10 88V28C10 12 20 5 27 5S37 11 37 20" fill="none" stroke="#C9B9A6" stroke-width="8.6" stroke-linecap="round" opacity=".55"/>'+
+      '<path d="M10 88V28C10 12 20 5 27 5S37 11 37 20" fill="none" stroke="#FBF6EC" stroke-width="7" stroke-linecap="round"/>'+
+      '<path d="M10 88V28C10 12 20 5 27 5S37 11 37 20" fill="none" stroke="#8C1F2E" stroke-width="7" stroke-dasharray="3.2 4.6"/>'+
+      '<path d="M8.4 86V28C8.4 14 17 6.6 25 6.2" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>'+
+      '<g transform="translate(10 40)"><path d="M0 0C-9-6-11 3-2 2M0 0C9-6 11 3 2 2" fill="none" stroke="url(#xmGold)" stroke-width="1.6" stroke-linecap="round"/><path d="M-1 2-4 10M1 2 4 9" stroke="url(#xmGold)" stroke-width="1.4" stroke-linecap="round"/><circle r="1.8" fill="#C9A24A"/></g>'+
+    '</symbol>'+
+    /* presents: wrapped boxes with satin ribbon and a looped bow */
+    giftSym('xmGiftA','url(#xmGiftW)','#6E1B28','url(#xmGold)','#A88232')+
+    giftSym('xmGiftB','url(#xmGiftI)','#D8CCB6','#8C1F2E','#64141F')+
+    giftSym('xmGiftC','url(#xmGiftS)','#9EA8B3','url(#xmGold)','#A88232')+
+    /* snowman: soft shaded snow, charcoal top hat with deep red band, wine scarf */
+    '<symbol id="xmSnowman" viewBox="0 0 80 120">'+
+      '<path d="M18 72 3 60M5 63 1 58M7 64 2 66M62 72 77 58M75 61 79 56M73 62 78 65" fill="none" stroke="#5A4636" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<ellipse cx="40" cy="92" rx="25" ry="24" fill="url(#xmSnowB)" stroke="#C3CDD7" stroke-width=".9"/>'+
+      '<circle cx="40" cy="52" r="17" fill="url(#xmSnowB)" stroke="#C3CDD7" stroke-width=".9"/>'+
+      '<circle cx="40" cy="82" r="1.7" fill="#2B2B2E"/><circle cx="40" cy="92" r="1.7" fill="#2B2B2E"/><circle cx="40" cy="102" r="1.7" fill="#2B2B2E"/>'+
+      '<circle cx="34.5" cy="49" r="1.5" fill="#1E1E22"/><circle cx="45.5" cy="49" r="1.5" fill="#1E1E22"/>'+
+      '<path d="M40 53 48.5 55.4 40 57Z" fill="#C98547"/>'+
+      '<path d="M34 59.5Q40 62.5 46 59.5" fill="none" stroke="#3A3A3E" stroke-width=".9" stroke-linecap="round" stroke-dasharray=".1 2.2"/>'+
+      '<path d="M24 67c3-6 29-6 32 0-2 5-30 5-32 0z" fill="#7E1D2B"/>'+
+      '<path d="M48 68c9 4 8 17 13 24l-7 1c-2-8-6-15-9-22z" fill="#6E1824"/>'+
+      '<path d="M55 89l1.2 4M58 88.6l1 4" stroke="#C9A24A" stroke-width=".8"/>'+
+      '<path d="M26 67.6h28" stroke="#C9A24A" stroke-width=".7" opacity=".8"/>'+
+      '<ellipse cx="40" cy="37.5" rx="19" ry="2.6" fill="#1D1D20"/>'+
+      '<path d="M29 37V16.5c0-1 .8-1.6 1.6-1.6h18.8c.8 0 1.6.6 1.6 1.6V37z" fill="#232327"/>'+
+      '<rect x="29" y="31" width="22" height="3.2" fill="#7E1D2B"/>'+
+      '<path d="M46 31.2c2-3 5-3 4.6.2-1 1.4-3 1.4-4.6-.2z" fill="#2E5A3E"/><circle cx="47" cy="31.8" r="1.1" fill="#9E1E2E"/><circle cx="48.8" cy="32.4" r="1" fill="#9E1E2E"/>'+
+      '<path d="M31 17v19" stroke="#fff" stroke-width=".8" opacity=".12"/>'+
+    '</symbol>'+
+  '</svg>';
+  function giftSym(id,box,edge,rib,ribDark){
+    return '<symbol id="'+id+'" viewBox="0 0 60 60">'+
+      '<rect x="9" y="25" width="42" height="31" rx="1.6" fill="'+box+'" stroke="'+edge+'" stroke-width=".8"/>'+
+      '<rect x="6.5" y="19" width="47" height="9" rx="1.4" fill="'+box+'" stroke="'+edge+'" stroke-width=".8"/>'+
+      '<rect x="9" y="28" width="42" height="1.6" fill="#000" opacity=".1"/>'+
+      '<rect x="27.3" y="19" width="5.4" height="37" fill="'+rib+'"/>'+
+      '<rect x="9" y="38" width="42" height="4.6" fill="'+rib+'"/>'+
+      '<path d="M30 19C22 8 13 12 18 17.6 21 20.4 27 20 30 19ZM30 19C38 8 47 12 42 17.6 39 20.4 33 20 30 19Z" fill="'+rib+'" stroke="'+ribDark+'" stroke-width=".7"/>'+
+      '<path d="M29 19.6 23.5 27M31 19.6 36.5 26.4" stroke="'+rib+'" stroke-width="2.4" stroke-linecap="round"/>'+
+      '<ellipse cx="30" cy="19" rx="3" ry="2.6" fill="'+rib+'" stroke="'+ribDark+'" stroke-width=".7"/>'+
+      '<path d="M20 15.5c2-2.4 5-1.4 7 1.6" fill="none" stroke="#fff" stroke-width=".7" opacity=".35"/>'+
+    '</symbol>';
+  }
+  function rnd(a,b){return a+Math.random()*(b-a);}
+  function item(o){
+    /* o: x (vw %), size px, dur s, delayFrac 0..1, sym id, spin type, amp px, op, cls */
+    var d=-(o.frac*o.dur).toFixed(2);
+    var swayDur=rnd(4.5,8).toFixed(2),swayDl=-rnd(0,8).toFixed(2);
+    var spinDur=(o.spinDur||rnd(18,36)).toFixed(2),dir=Math.random()<.5?'normal':'reverse';
+    var vb=o.vb||'0 0 100 100';
+    return '<div class="xm-fall '+o.cls+'" style="left:'+o.x.toFixed(2)+'%;--xm-y0:'+(o.y0||-14)+'vh;--xm-ys:'+(6+o.frac*80).toFixed(1)+'vh;animation-duration:'+o.dur.toFixed(2)+'s;animation-delay:'+d+'s;opacity:'+o.op.toFixed(2)+'">'+
+      '<div class="xm-sway" style="--xm-amp:'+o.amp.toFixed(1)+'px;animation-duration:'+swayDur+'s;animation-delay:'+swayDl+'s">'+
+      '<svg class="xm-spin xm-'+o.spin+'" width="'+o.w.toFixed(0)+'" height="'+o.h.toFixed(0)+'" style="animation-duration:'+spinDur+'s;animation-direction:'+dir+';animation-delay:'+(-rnd(0,20)).toFixed(2)+'s" aria-hidden="true" focusable="false"><use href="#'+o.sym+'" xlink:href="#'+o.sym+'"/></svg>'+
+      '</div></div>';
+  }
+  function fxHTML(){
+    var W=window.innerWidth||1024,mobile=W<700,h=[];
+    /* lanes keep things evenly spread and away from each other */
+    var nf=mobile?8:15,syms=['xmFa','xmFb','xmFc'];
+    for(var i=0;i<nf;i++){
+      var s=mobile?rnd(16,30):rnd(18,42);
+      h.push(item({cls:'xm-flake',x:(i+.15+Math.random()*.7)*100/nf,w:s,h:s,dur:rnd(16,28)*(1.2-s/80),frac:(i*0.618)%1,sym:syms[i%3],spin:'rot',amp:rnd(14,34),op:rnd(.62,.92)}));
     }
-    function makeGift(box,lid){
-      var gold='#C9A24A',c=document.createElement('canvas');c.width=64;c.height=64;var g=c.getContext('2d');
-      g.shadowColor='rgba(40,24,16,.18)';g.shadowBlur=4;g.shadowOffsetY=1;
-      g.fillStyle=box;rr(g,12,22,40,30,4);
-      g.shadowColor='transparent';
-      g.fillStyle=lid;rr(g,10,17,44,10,3);
-      g.fillStyle=gold;g.fillRect(29,17,6,35);g.fillRect(12,32,40,5);
-      g.beginPath();g.moveTo(32,20);g.bezierCurveTo(16,4,14,22,32,20);g.bezierCurveTo(50,4,52,22,32,20);g.fill();
-      g.beginPath();g.arc(32,20,3.2,0,6.28);g.fill();
-      return c;
-    }
-    caneImg=[makeCane(0),makeCane(1)];
-    giftImg=[makeGift('#1A3D2C','#234A36'),makeGift('#7A1E2B','#8C2A38'),makeGift('#F3E6C8','#F7F0DE')];
-    function driftY(){return H-(W<700?22:34)-6;}
-    function safeX(){return W<700?(18+Math.random()*Math.max(30,W-150)):(48+Math.random()*(W-96));}
-    function reset(){
-      dpr=Math.min(window.devicePixelRatio||1,2);
-      W=canvas.clientWidth||window.innerWidth;H=canvas.clientHeight||window.innerHeight;
-      canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
-      ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-      var mobile=W<700,nf=mobile?14:28,nc=mobile?1:3,ng=mobile?2:3;
-      flakes=[];extras=[];
-      for(var i=0;i<nf;i++){
-        flakes.push({x:Math.random()*W,y:Math.random()*H,r:.7+Math.random()*2.6,vy:6+Math.random()*10,amp:6+Math.random()*16,per:1.2+Math.random()*2,ph:Math.random()*6.28,a:.22+Math.random()*.3,kind:Math.random()>.62?'star':'dot'});
-      }
-      function extra(img,s,rest){
-        extras.push({x:safeX(),y:rest?driftY():(-24-Math.random()*90),vy:rest?0:(5.5+Math.random()*6.5),vx:rest?0:((Math.random()-.5)*5),rot:(Math.random()-.5)*.35,vr:rest?0:((Math.random()-.5)*.06),img:img,s:s,resting:!!rest});
-      }
-      for(var i=0;i<nc;i++)extra(caneImg[i%caneImg.length],.72+Math.random()*.18,stat||i===0);
-      for(var i=0;i<ng;i++)extra(giftImg[i%giftImg.length],.62+Math.random()*.16,stat||i===0);
-      var resters=[],i;for(i=0;i<extras.length;i++)if(extras[i].resting)resters.push(extras[i]);
-      var n=resters.length,margin=W<700?28:90,avoid=W<700?130:0,usable=Math.max(80,W-margin*2-avoid);
-      for(i=0;i<n;i++)resters[i].x=margin+usable*(i+.5)/Math.max(1,n);
-    }
-    function draw(){
-      ctx.clearRect(0,0,W,H);
-      for(var i=0;i<flakes.length;i++){
-        var f=flakes[i],x=f.x+Math.sin(f.ph)*f.amp;
-        ctx.save();ctx.translate(x,f.y);ctx.globalAlpha=f.a;
-        if(f.kind==='star'){
-          ctx.rotate(f.ph*.12);ctx.beginPath();
-          for(var k=0;k<6;k++){var a=k*Math.PI/3;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*f.r*2.1,Math.sin(a)*f.r*2.1);}
-          ctx.strokeStyle='rgba(255,255,255,'+Math.min(1,f.a+ .15)+')';ctx.lineWidth=.7;ctx.lineCap='round';ctx.stroke();
-        }else{
-          ctx.beginPath();ctx.fillStyle='rgba(255,255,255,1)';ctx.arc(0,0,f.r,0,6.28);ctx.fill();
-        }
-        ctx.restore();
-      }
-      for(var i=0;i<extras.length;i++){
-        var e=extras[i];
-        ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);ctx.scale(e.s,e.s);ctx.globalAlpha=.9;ctx.drawImage(e.img,-e.img.width/2,-e.img.height/2);ctx.restore();
-      }
-    }
-    function frame(ts){
-      if(!running)return;
-      if(!last)last=ts;
-      var dt=Math.min(.05,(ts-last)/1000);last=ts;
-      var lim=driftY();
-      for(var i=0;i<flakes.length;i++){
-        var f=flakes[i];f.y+=f.vy*dt;f.ph+=dt*f.per;
-        if(f.y>H+8){f.y=-8;f.x=Math.random()*W;}
-      }
-      for(var i=0;i<extras.length;i++){
-        var e=extras[i];
-        if(e.resting)continue;
-        e.y+=e.vy*dt;e.x+=e.vx*dt;e.rot+=e.vr*dt;
-        if(e.x<16){e.x=16;e.vx=Math.abs(e.vx)*.4;}
-        if(e.x>W-16){e.x=W-16;e.vx=-Math.abs(e.vx)*.4;}
-        if(e.y>=lim){e.y=lim;e.vy=0;e.vx=0;e.vr=0;e.resting=true;}
-      }
-      draw();
-      requestAnimationFrame(frame);
-    }
-    window.addEventListener('resize',function(){reset();if(stat)draw();},{passive:true});
-    document.addEventListener('visibilitychange',function(){
-      if(stat)return;
-      if(document.hidden){running=false;last=0;}
-      else{running=true;requestAnimationFrame(frame);}
-    });
-    reset();
-    if(stat)draw();
-    else requestAnimationFrame(frame);
+    var canes=mobile?[{x:84,f:.62}]:[{x:12,f:.18},{x:71,f:.66}];
+    canes.forEach(function(c){var s=mobile?30:rnd(36,42);h.push(item({cls:'xm-cane',x:c.x,w:s*.5,h:s,dur:rnd(30,36),frac:c.f,sym:'xmCane',spin:'rock',spinDur:rnd(5,7),amp:rnd(18,28),op:.86}));});
+    var gifts=mobile?[{x:6,f:.34,s:'xmGiftA'}]:[{x:30,f:.42,s:'xmGiftA'},{x:90,f:.08,s:'xmGiftB'},{x:55,f:.86,s:'xmGiftC'}];
+    gifts.forEach(function(g){var s=mobile?32:rnd(36,44);h.push(item({cls:'xm-gift',x:g.x,w:s,h:s,dur:rnd(32,40),frac:g.f,sym:g.s,spin:'rock-sm',spinDur:rnd(5.5,8),amp:rnd(14,22),op:.88}));});
+    var sm=mobile?54:72;
+    h.push(item({cls:'xm-snowman-fall',x:mobile?72:80,w:sm,h:sm*1.5,dur:mobile?40:48,frac:.3,sym:'xmSnowman',spin:'rock-sm',spinDur:6.5,amp:mobile?16:26,op:.94,y0:-22}));
+    return '<div class="xm-fine xm-fine-a"></div><div class="xm-fine xm-fine-b"></div>'+h.join('');
   }
   var SNOWCAP='<div class="xm-cap" aria-hidden="true"></div>';
-  var SNOWMEN='<div class="xm-snowmen" aria-hidden="true"><svg class="xm-snowman l" viewBox="0 0 70 110" aria-hidden="true"> <ellipse cx="35" cy="104" rx="20" ry="3.2" fill="#C5D0DA" opacity=".4"/> <ellipse cx="35" cy="82" rx="22" ry="21" fill="#F4EEE4" stroke="#E5D9C8" stroke-width=".8"/> <ellipse cx="28" cy="76" rx="8" ry="11" fill="#fff" opacity=".28"/> <circle cx="35" cy="47" r="15.2" fill="#F7F2EA" stroke="#E5D9C8" stroke-width=".8"/> <ellipse cx="30" cy="43" rx="5.5" ry="7" fill="#fff" opacity=".3"/> <circle cx="35" cy="76" r="1.45" fill="#2A2A2A"/> <circle cx="35" cy="85" r="1.45" fill="#2A2A2A"/> <circle cx="35" cy="94" r="1.45" fill="#2A2A2A"/> <circle cx="30" cy="45" r="1.35" fill="#1A1A1A"/> <circle cx="40" cy="45" r="1.35" fill="#1A1A1A"/> <path d="M35 48.5 L42.5 50.6 35 52.5Z" fill="#C9A24A"/> <path d="M22 62c2-7 24-7 26 0-1 5-25 5-26 0z" fill="#7A1E2B"/> <path d="M43 63c10 5 9 18 16 24-9-4-14-14-18-22z" fill="#7A1E2B"/> <path d="M45 66c7 4 9 14 14 19" fill="none" stroke="#5C1620" stroke-width=".7" opacity=".45"/> <ellipse cx="35" cy="34.6" rx="16.5" ry="2.3" fill="#1C1C1C"/> <rect x="26" y="14" width="18" height="21" rx="1.2" fill="#1C1C1C"/> <rect x="26" y="31.2" width="18" height="2.6" fill="#C9A24A"/> </svg><svg class="xm-snowman r" viewBox="0 0 70 110" aria-hidden="true"> <ellipse cx="35" cy="104" rx="20" ry="3.2" fill="#C5D0DA" opacity=".4"/> <ellipse cx="35" cy="82" rx="22" ry="21" fill="#F4EEE4" stroke="#E5D9C8" stroke-width=".8"/> <ellipse cx="28" cy="76" rx="8" ry="11" fill="#fff" opacity=".28"/> <circle cx="35" cy="47" r="15.2" fill="#F7F2EA" stroke="#E5D9C8" stroke-width=".8"/> <ellipse cx="30" cy="43" rx="5.5" ry="7" fill="#fff" opacity=".3"/> <circle cx="35" cy="76" r="1.45" fill="#2A2A2A"/> <circle cx="35" cy="85" r="1.45" fill="#2A2A2A"/> <circle cx="35" cy="94" r="1.45" fill="#2A2A2A"/> <circle cx="30" cy="45" r="1.35" fill="#1A1A1A"/> <circle cx="40" cy="45" r="1.35" fill="#1A1A1A"/> <path d="M35 48.5 L42.5 50.6 35 52.5Z" fill="#C9A24A"/> <path d="M22 62c2-7 24-7 26 0-1 5-25 5-26 0z" fill="#1A3D2C"/> <path d="M27 63c-10 5-9 18-16 24 9-4 14-14 18-22z" fill="#1A3D2C"/> <path d="M25 66c-7 4-9 14-14 19" fill="none" stroke="#0E2419" stroke-width=".7" opacity=".45"/> <ellipse cx="35" cy="34.6" rx="16.5" ry="2.3" fill="#C9A24A"/> <rect x="26" y="14" width="18" height="21" rx="1.2" fill="#C9A24A"/> <rect x="26" y="31.2" width="18" height="2.6" fill="#7A1E2B"/> </svg></div>';
   var DRIFT='<svg class="xm-drift-svg" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#EEF2F6" fill-opacity=".65" d="M0 60V30C160 16 300 42 450 28C620 12 780 40 940 26C1060 16 1140 26 1200 20V60Z"/><path fill="#F7F9FB" fill-opacity=".8" d="M0 60V40C200 28 360 50 540 38C740 24 940 50 1200 34V60Z"/></svg>';
   var HERO_SNOW='<svg class="xm-hero-snow" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path fill="#EEF3F7" fill-opacity=".55" d="M0 70V36C180 18 340 50 520 32C720 12 920 44 1200 26V70Z"/><path fill="#F8FAFC" fill-opacity=".75" d="M0 70V48C200 36 400 60 620 46C860 30 1040 56 1200 44V70Z"/></svg>';
   var HOLLY_L='<svg class="xm-holly l" viewBox="0 0 120 110" aria-hidden="true"><path fill="#1A3D2C" d="M22 48c-8-22 10-40 28-22 2-24 28-28 24 0 18-16 40-2 22 18 22 2 22 28 0 22 14 18-8 36-22 14-6 22-30 18-20-4-18 16-36-2-22-16-22 4-26-18-10-12z"/><circle cx="58" cy="58" r="5.5" fill="#7A1E2B"/><circle cx="70" cy="53" r="4.5" fill="#6B1826"/><circle cx="65" cy="66" r="4.2" fill="#8C2A38"/></svg>';
@@ -156,9 +151,8 @@
       foot.insertBefore(fs,foot.firstChild);
     }
     var fx=document.createElement('div');fx.className='xm-fx';fx.setAttribute('aria-hidden','true');
-    fx.innerHTML='<div class="xm-drift">'+DRIFT+'</div>'+SNOWMEN+'<canvas class="xm-canvas"></canvas>';
+    fx.innerHTML='<div class="xm-drift">'+DRIFT+'</div>'+SPRITE+fxHTML();
     document.body.appendChild(fx);
-    startSnow(fx.querySelector('.xm-canvas'),reduce);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
